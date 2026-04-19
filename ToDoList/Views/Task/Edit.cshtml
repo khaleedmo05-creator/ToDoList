@@ -1,0 +1,324 @@
+﻿@model ToDoTask
+
+@{
+    ViewData["Title"] = "Edit Task";
+}
+
+<style>
+    html, body { margin: 0; padding: 0; height: 100%; }
+
+    .edit-bg {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 70%, #533483 100%);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 60px 20px;
+    }
+
+    .edit-bg::before {
+        content: '';
+        position: absolute;
+        width: 420px; height: 420px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 70%);
+        top: -80px; left: -80px;
+        pointer-events: none;
+    }
+
+    .edit-bg::after {
+        content: '';
+        position: absolute;
+        width: 350px; height: 350px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 70%);
+        bottom: -60px; right: -60px;
+        pointer-events: none;
+    }
+
+    .edit-grid {
+        position: absolute; inset: 0;
+        background-image:
+            linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+        background-size: 60px 60px;
+        pointer-events: none;
+    }
+
+    .edit-card {
+        position: relative; z-index: 10;
+        background: rgba(255,255,255,0.07);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255,255,255,0.15);
+        border-radius: 20px;
+        padding: 48px 56px;
+        width: 100%; max-width: 580px;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+        animation: fadeUp 0.8s ease both;
+    }
+
+    @@keyframes fadeUp {
+        from { opacity: 0; transform: translateY(24px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .edit-card h2 {
+        font-size: 1.8rem; font-weight: 800;
+        color: #fff; margin-bottom: 8px; letter-spacing: -0.5px;
+    }
+
+    .edit-subtitle {
+        font-size: 0.88rem;
+        color: rgba(255,255,255,0.45);
+        margin-bottom: 36px;
+    }
+
+    .divider {
+        border: none;
+        border-top: 1px solid rgba(255,255,255,0.1);
+        margin-bottom: 32px;
+    }
+
+    /* Form fields */
+    .form-group {
+        margin-bottom: 22px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: rgba(255,255,255,0.5);
+        margin-bottom: 8px;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="datetime-local"],
+    .form-group textarea {
+        width: 100%;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.15);
+        border-radius: 12px;
+        color: #fff;
+        padding: 12px 16px;
+        font-size: 0.93rem;
+        outline: none;
+        transition: border-color 0.2s, background 0.2s;
+        box-sizing: border-box;
+        font-family: inherit;
+    }
+
+    .form-group input[type="text"]:focus,
+    .form-group input[type="datetime-local"]:focus,
+    .form-group textarea:focus {
+        border-color: rgba(99,102,241,0.7);
+        background: rgba(99,102,241,0.08);
+    }
+
+    .form-group input::placeholder,
+    .form-group textarea::placeholder {
+        color: rgba(255,255,255,0.25);
+    }
+
+    .form-group textarea {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    /* File upload */
+    .file-upload-wrapper {
+        position: relative;
+    }
+
+    .file-upload-label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(255,255,255,0.07);
+        border: 1px dashed rgba(255,255,255,0.25);
+        border-radius: 12px;
+        padding: 14px 16px;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+    }
+
+    .file-upload-label:hover {
+        border-color: rgba(99,102,241,0.6);
+        background: rgba(99,102,241,0.08);
+    }
+
+    .file-upload-icon {
+        font-size: 1.3rem;
+    }
+
+    .file-upload-text {
+        font-size: 0.88rem;
+        color: rgba(255,255,255,0.45);
+    }
+
+    .file-upload-text span {
+        color: #a5b4fc;
+        font-weight: 600;
+    }
+
+    .form-group input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .current-file {
+        margin-top: 8px;
+        font-size: 0.8rem;
+        color: rgba(255,255,255,0.35);
+    }
+
+    .current-file a {
+        color: #6ee7b7;
+        text-decoration: none;
+    }
+
+    .current-file a:hover { text-decoration: underline; }
+
+    /* Validation */
+    .field-validation-error {
+        display: block;
+        margin-top: 6px;
+        font-size: 0.78rem;
+        color: #fca5a5;
+    }
+
+    /* Buttons */
+    .form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 32px;
+    }
+
+    .btn-save {
+        flex: 1;
+        background: linear-gradient(135deg, #6c63ff, #4f46e5);
+        color: #fff;
+        border: none;
+        padding: 13px 0;
+        border-radius: 50px;
+        font-size: 0.93rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 8px 24px rgba(99,102,241,0.4);
+        transition: transform 0.2s, box-shadow 0.2s;
+        letter-spacing: 0.02em;
+    }
+
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 32px rgba(99,102,241,0.6);
+    }
+
+    .btn-cancel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.15);
+        color: rgba(255,255,255,0.7);
+        padding: 13px 28px;
+        border-radius: 50px;
+        font-size: 0.93rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background 0.2s, color 0.2s;
+        white-space: nowrap;
+    }
+
+    .btn-cancel:hover {
+        background: rgba(255,255,255,0.13);
+        color: #fff;
+        text-decoration: none;
+    }
+
+    /* Filename display */
+    #file-name-display {
+        margin-top: 8px;
+        font-size: 0.8rem;
+        color: #a5b4fc;
+        display: none;
+    }
+</style>
+
+<div class="edit-bg">
+    <div class="edit-grid"></div>
+
+    <div class="edit-card">
+        <h2>Edit Task</h2>
+        <p class="edit-subtitle">Update the details below and save your changes.</p>
+        <hr class="divider" />
+
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+            <input type="hidden" asp-for="Id" />
+
+            <div class="form-group">
+                <label asp-for="Title">Title</label>
+                <input asp-for="Title" type="text" placeholder="Enter task title..." />
+                <span asp-validation-for="Title" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Description">Description</label>
+                <textarea asp-for="Description" placeholder="Describe your task..."></textarea>
+                <span asp-validation-for="Description" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Deadline">Deadline</label>
+                <input asp-for="Deadline" type="datetime-local" />
+                <span asp-validation-for="Deadline" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label>Attachment</label>
+                <div class="file-upload-wrapper">
+                    <label class="file-upload-label" for="fileInput">
+                        <span class="file-upload-icon">📎</span>
+                        <span class="file-upload-text">
+                            <span>Choose a file</span> or drag it here
+                        </span>
+                    </label>
+                    <input type="file" id="fileInput" name="UploadedFile" />
+                </div>
+                <div id="file-name-display"></div>
+                @if (!string.IsNullOrEmpty(Model.File))
+                {
+                    <p class="current-file">
+                        Current file: <a href="/assets/@Model.File" target="_blank">@Model.File</a>
+                        (upload a new file to replace it)
+                    </p>
+                }
+            </div>
+
+            <div class="form-actions">
+                <a href="/task" class="btn-cancel">← Cancel</a>
+                <button type="submit" class="btn-save">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('fileInput').addEventListener('change', function () {
+        var display = document.getElementById('file-name-display');
+        if (this.files && this.files[0]) {
+            display.textContent = '✓ ' + this.files[0].name;
+            display.style.display = 'block';
+        } else {
+            display.style.display = 'none';
+        }
+    });
+</script>

@@ -1,0 +1,389 @@
+﻿@model List<ToDoTask>
+
+@{
+    var today = DateTime.Now;
+    int pageSize = 5;
+    int currentPage = int.TryParse(Context.Request.Query["page"], out var p) ? p : 1;
+    var filterDateStr = Context.Request.Query["date"].ToString();
+    DateTime? filterDate = DateTime.TryParse(filterDateStr, out var fd) ? fd : null;
+
+    var filtered = filterDate.HasValue
+        ? Model.Where(t => t.Deadline.Date == filterDate.Value.Date).ToList()
+        : Model;
+
+    int totalPages = (int)Math.Ceiling(filtered.Count() / (double)pageSize);
+    var paged = filtered.Skip((currentPage - 1) * pageSize).Take(pageSize).ToList();
+}
+
+<style>
+    html, body { margin: 0; padding: 0; height: 100%; }
+
+    .tasks-bg {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 70%, #533483 100%);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 60px 20px;
+    }
+
+    .tasks-bg::before {
+        content: '';
+        position: absolute;
+        width: 420px; height: 420px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 70%);
+        top: -80px; left: -80px;
+        pointer-events: none;
+    }
+
+    .tasks-bg::after {
+        content: '';
+        position: absolute;
+        width: 350px; height: 350px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 70%);
+        bottom: -60px; right: -60px;
+        pointer-events: none;
+    }
+
+    .tasks-grid {
+        position: absolute; inset: 0;
+        background-image:
+            linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+        background-size: 60px 60px;
+        pointer-events: none;
+    }
+
+    .tasks-card {
+        position: relative; z-index: 10;
+        background: rgba(255,255,255,0.07);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255,255,255,0.15);
+        border-radius: 20px;
+        padding: 40px 50px;
+        width: 100%; max-width: 1000px;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+        animation: fadeUp 0.8s ease both;
+    }
+
+    @@keyframes fadeUp {
+        from { opacity: 0; transform: translateY(24px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .tasks-card h2 {
+        font-size: 1.9rem; font-weight: 800;
+        color: #fff; margin-bottom: 20px; letter-spacing: -0.5px;
+    }
+
+    /* Toolbar */
+    .toolbar {
+        display: flex; align-items: center;
+        gap: 12px; margin-bottom: 28px; flex-wrap: wrap;
+    }
+
+    .btn-create {
+        display: inline-block;
+        background: linear-gradient(135deg, #6c63ff, #4f46e5);
+        color: #fff; padding: 10px 24px;
+        border-radius: 50px; font-size: 0.88rem; font-weight: 600;
+        text-decoration: none;
+        box-shadow: 0 8px 24px rgba(99,102,241,0.4);
+        transition: transform 0.2s, box-shadow 0.2s;
+        white-space: nowrap;
+    }
+
+    .btn-create:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 32px rgba(99,102,241,0.6);
+        color: #fff; text-decoration: none;
+    }
+
+    .filter-form {
+        display: flex; align-items: center; gap: 8px;
+    }
+
+    .filter-form input[type="date"] {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 50px;
+        color: rgba(255,255,255,0.8);
+        padding: 8px 16px; font-size: 0.88rem;
+        outline: none;
+        transition: border 0.2s;
+    }
+
+    .filter-form input[type="date"]:focus {
+        border-color: rgba(99,102,241,0.6);
+    }
+
+    .btn-search {
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: #fff; padding: 8px 20px;
+        border-radius: 50px; font-size: 0.88rem; font-weight: 600;
+        cursor: pointer; transition: background 0.2s;
+    }
+
+    .btn-search:hover { background: rgba(255,255,255,0.18); }
+
+    /* Table */
+    .tasks-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+
+    .tasks-table thead tr { border-bottom: 1px solid rgba(255,255,255,0.15); }
+
+    .tasks-table th {
+        color: rgba(255,255,255,0.5); font-weight: 600;
+        font-size: 0.78rem; text-transform: uppercase;
+        letter-spacing: 0.08em; padding: 10px 14px; text-align: left;
+    }
+
+    .tasks-table tbody tr {
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+        transition: background 0.15s;
+    }
+
+    .tasks-table tbody tr:hover { background: rgba(255,255,255,0.05); }
+
+    .tasks-table td { color: rgba(255,255,255,0.8); padding: 14px; vertical-align: middle; }
+
+    .tasks-table td:first-child { font-weight: 600; color: #fff; }
+
+    /* Deadline warning row */
+    .row-warning { background: rgba(239, 68, 68, 0.12) !important; }
+    .row-warning:hover { background: rgba(239, 68, 68, 0.2) !important; }
+
+    .deadline-warning {
+        color: #fca5a5 !important;
+        font-weight: 600;
+    }
+
+    .warning-badge {
+        display: inline-block;
+        background: rgba(239,68,68,0.25);
+        color: #fca5a5;
+        border: 1px solid rgba(239,68,68,0.4);
+        font-size: 0.7rem; font-weight: 700;
+        padding: 2px 8px; border-radius: 50px;
+        margin-left: 8px; vertical-align: middle;
+        letter-spacing: 0.05em;
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    /* Action buttons */
+    .btn-download {
+        display: inline-block;
+        background: rgba(16,185,129,0.15); color: #6ee7b7;
+        border: 1px solid rgba(16,185,129,0.3);
+        padding: 6px 16px; border-radius: 50px;
+        font-size: 0.82rem; font-weight: 600;
+        text-decoration: none; transition: background 0.2s;
+    }
+
+    .btn-download:hover { background: rgba(16,185,129,0.28); color: #6ee7b7; text-decoration: none; }
+
+    .btn-edit {
+        display: inline-block;
+        background: rgba(99,102,241,0.15); color: #a5b4fc;
+        border: 1px solid rgba(99,102,241,0.3);
+        padding: 6px 16px; border-radius: 50px;
+        font-size: 0.82rem; font-weight: 600;
+        text-decoration: none; margin-right: 6px; transition: background 0.2s;
+    }
+
+    .btn-edit:hover { background: rgba(99,102,241,0.28); color: #a5b4fc; text-decoration: none; }
+
+    .btn-delete {
+        display: inline-block;
+        background: rgba(239,68,68,0.15); color: #fca5a5;
+        border: 1px solid rgba(239,68,68,0.3);
+        padding: 6px 16px; border-radius: 50px;
+        font-size: 0.82rem; font-weight: 600;
+        text-decoration: none; transition: background 0.2s;
+    }
+
+    .btn-delete:hover { background: rgba(239,68,68,0.28); color: #fca5a5; text-decoration: none; }
+
+    /* Pagination */
+    .pagination {
+        display: flex; justify-content: center;
+        align-items: center; gap: 6px; margin-top: 32px;
+    }
+
+    .page-btn {
+        display: inline-block;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.15);
+        color: rgba(255,255,255,0.7);
+        padding: 7px 15px; border-radius: 50px;
+        font-size: 0.85rem; font-weight: 600;
+        text-decoration: none; transition: background 0.2s;
+        cursor: pointer;
+    }
+
+    .page-btn:hover { background: rgba(255,255,255,0.14); color: #fff; text-decoration: none; }
+
+    .page-btn.active {
+        background: linear-gradient(135deg, #6c63ff, #4f46e5);
+        border-color: transparent; color: #fff;
+        box-shadow: 0 4px 14px rgba(99,102,241,0.5);
+    }
+
+    .page-btn.disabled {
+        opacity: 0.3; pointer-events: none;
+    }
+
+    .empty-state {
+        text-align: center; padding: 50px 0;
+        color: rgba(255,255,255,0.35); font-size: 0.95rem;
+    }
+</style>
+
+<div class="tasks-bg">
+    <div class="tasks-grid"></div>
+
+    <div class="tasks-card">
+        <h2>ToDoItem List</h2>
+
+        <div class="toolbar">
+            <a href="/task/create" class="btn-create">+ Add New Task</a>
+
+            <form class="filter-form" method="get" action="/task">
+                <input type="date" name="date" value="@filterDateStr" />
+                <button type="submit" class="btn-search">Search</button>
+                @if (filterDate.HasValue)
+                {
+                    <a href="/task" class="btn-search" style="text-decoration:none;">Clear</a>
+                }
+            </form>
+        </div>
+
+        <table class="tasks-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Deadline</th>
+                    <th>File</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (paged.Any())
+                {
+                    @foreach (var item in paged)
+                    {
+                        var hoursLeft = (item.Deadline - today).TotalHours;
+                        var isWarning = hoursLeft > 0 && hoursLeft <= 24;
+                        var isOverdue = hoursLeft <= 0;
+                        var rowClass = (isWarning || isOverdue) ? "row-warning" : "";
+
+                        <tr class="@rowClass">
+                            <td>@item.Title</td>
+                            <td>@item.Description</td>
+                            <td>
+                                <span class="@((isWarning || isOverdue) ? "deadline-warning" : "")">
+                                    @item.Deadline.ToString("yyyy-MM-dd HH:mm")
+                                </span>
+                                @if (isWarning)
+                                {
+                                    <span class="warning-badge">⚠ Soon</span>
+                                }
+                                @if (isOverdue)
+                                {
+                                    <span class="warning-badge">⚠ Overdue</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.File))
+                                {
+                                    <a href="/assets/@item.File" class="btn-download" download>⬇ Download</a>
+                                }
+                                else
+                                {
+                                    <span style="color:rgba(255,255,255,0.25);font-size:0.82rem;">No file</span>
+                                }
+                            </td>
+                            <td>
+                                <a href="/task/edit/@item.Id" class="btn-edit">Edit</a>
+                                <a href="/task/Delete/@item.Id" class="btn-delete">Delete</a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="empty-state">No tasks found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (totalPages > 1)
+        {
+            <div class="pagination">
+                <a class="page-btn @(currentPage == 1 ? "disabled" : "")"
+                   href="?page=@(currentPage - 1)&date=@filterDateStr">← Prev</a>
+
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <a class="page-btn @(i == currentPage ? "active" : "")"
+                       href="?page=@i&date=@filterDateStr">@i</a>
+                }
+
+                <a class="page-btn @(currentPage == totalPages ? "disabled" : "")"
+                   href="?page=@(currentPage + 1)&date=@filterDateStr">Next →</a>
+            </div>
+        }
+    </div>
+</div>
+
+
+
+
+
+
+
+@* @model List<ToDoTask>
+
+
+<div>
+    <h2>ToDoItem List</h2>
+    <a href="/task/create" class="btn btn-primary mt-3 m-1">Create</a>
+    <table class="table mt-3">
+        <thead>
+            <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Describtion</th>
+                <th scope="col">DeadLine</th>
+                <th scope="col">File</th>
+                <th scope="col">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Title</td>
+                    <td>@item.Description</td>
+                    <td>@item.Deadline</td>
+                    <td><a href="/assets/@item.File" class="btn btn-success" download>Download</a></td>
+                    <td><a href="" class="btn btn-success">edit</a><a href="" class="btn btn-danger">delete</a></td>
+                    
+                </tr>
+            }
+        </tbody>
+    </table>
+
+</div> *@
